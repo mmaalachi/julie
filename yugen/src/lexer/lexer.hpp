@@ -1,34 +1,55 @@
 #pragma once
 
-#include <cstddef>  
-#include <string>     
-#include <string_view>  
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <array>
 #include <unordered_map>
-#include <vector>   
+#include <vector>
 
 namespace Analyzer
 {
-
-    enum class TokenKind 
+    enum class TokenKind : std::uint8_t
     {
         // Keywords
-        Invoke, Proc, Yield, Where, Evoke,
-        Derive, For, In,
+        Invoke,
+        Proc,
+        Yield,
+        Where,
+        Evoke,
+        Derive,
+        For,
+        In,
+        Requires,
+        Form,
 
-        // Identifiers and Literals
-        Identifier, Int, Float,
+        // Identifiers and literals
+        Identifier,
+        Int,
+        Float,
 
-        // Delimiters and Punctuation
-        LeftParen, RightParen,
-        LeftBracket, RightBracket,
-        LeftCurlyBrace, RightCurlyBrace,
-        Comma, SemiColon, Colon, DoubleColon, Tilde,
-        Ampersand, Arrow,
+        // Delimiters and punctuation
+        LeftParen,
+        RightParen,
+        LeftBracket,
+        RightBracket,
+        LeftCurlyBrace,
+        RightCurlyBrace,
+
+        Comma,
+        SemiColon,
+        Colon,
+        DoubleColon,
+        Tilde,
+        Ampersand,
+        Arrow,
         TrailingReturn,
-        GenericOpen, // '~['
-        Range,       // '..'
+        GenericOpen,
+        Range,
 
-        Assign, // '='
+        // Operators
+        Assign,
         LessThan,
         GreaterThan,
         LessThanEqualTo,
@@ -41,33 +62,117 @@ namespace Analyzer
         Mul,
         Div,
         Expo,
-        Increment,   // '++'
-        DeIncrement, // '--'
+        Increment,
+        DeIncrement,
         SumReduce,
         ProductReduce,
 
-        // Control Tokens
+        // Control tokens
         WhiteSpace,
         Newline,
         Comment,
         Invalid,
         EoF,
+
+        Count
     };
 
-    struct SourceLocation 
+    inline constexpr std::array<std::string_view,
+        static_cast<std::size_t>(TokenKind::Count)> TokenKindNames =
     {
-        size_t column = 1;
-        size_t line = 1;
+        // Keywords
+        "Invoke",
+        "Proc",
+        "Yield",
+        "Where",
+        "Evoke",
+        "Derive",
+        "For",
+        "In",
+        "Requires",
+        "Form",
+
+        // Identifiers and literals
+        "Identifier",
+        "Int",
+        "Float",
+
+        // Delimiters and punctuation
+        "LeftParen",
+        "RightParen",
+        "LeftBracket",
+        "RightBracket",
+        "LeftCurlyBrace",
+        "RightCurlyBrace",
+
+        "Comma",
+        "SemiColon",
+        "Colon",
+        "DoubleColon",
+        "Tilde",
+        "Ampersand",
+        "Arrow",
+        "TrailingReturn",
+        "GenericOpen",
+        "Range",
+
+        // Operators
+        "Assign",
+        "LessThan",
+        "GreaterThan",
+        "LessThanEqualTo",
+        "GreaterThanEqualTo",
+        "EqualEqualTo",
+
+        "Operator",
+        "Add",
+        "Sub",
+        "Mul",
+        "Div",
+        "Expo",
+        "Increment",
+        "DeIncrement",
+        "SumReduce",
+        "ProductReduce",
+
+        // Control tokens
+        "WhiteSpace",
+        "Newline",
+        "Comment",
+        "Invalid",
+        "EoF"
     };
 
-    struct Token 
+    constexpr std::string_view to_string(TokenKind kind) noexcept
+    {
+        const auto index = static_cast<std::size_t>(kind);
+
+        return index < TokenKindNames.size()
+            ? TokenKindNames[index]
+            : "Unknown";
+    }
+
+    struct SourceLocation
+    {
+        std::size_t column = 1;
+        std::size_t line = 1;
+    };
+
+    struct Token
     {
         SourceLocation location;
         TokenKind kind;
         std::string character;
 
-        Token(SourceLocation locate, TokenKind kin, const std::string& charac)
-            : location(locate), kind(kin), character(charac) {
+        Token(
+            SourceLocation locate,
+            TokenKind kin,
+            const std::string& charac
+        )
+            : location(locate),
+            kind(kin),
+            character(charac)
+        {
         }
     };
 
@@ -75,9 +180,11 @@ namespace Analyzer
     {
     private:
         std::string_view source;
-        size_t position = 0; 
-        size_t column = 1;
-        size_t line = 1;
+
+        std::size_t position = 0;
+        std::size_t column = 1;
+        std::size_t line = 1;
+
         std::unordered_map<std::string, TokenKind> keywords;
 
         bool is_whitespace(char c) const;
@@ -90,7 +197,7 @@ namespace Analyzer
 
     public:
         explicit Lexer(std::string_view src);
+
         std::vector<Token> tokenize();
     };
-
-} 
+}

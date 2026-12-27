@@ -1,286 +1,471 @@
+
 #include "lexer/lexer.hpp"
+
 #include <cctype>
 
-namespace Analyzer 
+namespace Analyzer
 {
-
-    Lexer::Lexer(std::string_view src) : source(src) 
+    Lexer::Lexer(std::string_view src)
+        : source(src)
     {
-        keywords = 
+        keywords =
         {
-            { "invoke", TokenKind::Invoke },
-            { "proc",   TokenKind::Proc },
-            { "yield",  TokenKind::Yield },
-            { "where",  TokenKind::Where },
-            { "evoke",  TokenKind::Evoke },
-            { "derive", TokenKind::Derive },
-            { "for",    TokenKind::For },
-            { "in",     TokenKind::In }
+            { "invoke",   TokenKind::Invoke },
+            { "proc",     TokenKind::Proc },
+            { "yield",    TokenKind::Yield },
+            { "where",    TokenKind::Where },
+            { "evoke",    TokenKind::Evoke },
+            { "derive",   TokenKind::Derive },
+            { "for",      TokenKind::For },
+            { "in",       TokenKind::In },
+            { "requires", TokenKind::Requires },
+            { "form", TokenKind::Form },
         };
     }
 
-    bool Lexer::is_whitespace(char c) const 
+    bool Lexer::is_whitespace(char c) const
     {
         return c == ' ' || c == '\t' || c == '\n' || c == '\r';
     }
 
-    bool Lexer::is_alpha(char c) const 
+    bool Lexer::is_alpha(char c) const
     {
         return std::isalpha(static_cast<unsigned char>(c)) || c == '_';
     }
 
-    bool Lexer::is_digit(char c) const 
+    bool Lexer::is_digit(char c) const
     {
         return std::isdigit(static_cast<unsigned char>(c));
     }
 
-    bool Lexer::is_alpha_numeric(char c) const 
+    bool Lexer::is_alpha_numeric(char c) const
     {
         return is_alpha(c) || is_digit(c);
     }
 
-    std::string Lexer::get_next_word() 
+    std::string Lexer::get_next_word()
     {
-        size_t start = position;
-        while (position < source.length() && is_alpha_numeric(source[position])) 
+        const size_t start = position;
+
+        while (position < source.length() &&
+            is_alpha_numeric(source[position]))
         {
-            position++;
-            column++;
+            ++position;
+            ++column;
         }
+
         return std::string(source.substr(start, position - start));
     }
 
-    std::string Lexer::get_next_number() 
+    std::string Lexer::get_next_number()
     {
-        size_t start = position;
+        const size_t start = position;
         bool has_decimal = false;
 
-        while (position < source.length() && (is_digit(source[position]) || source[position] == '.')) 
+        while (position < source.length())
         {
-            if (source[position] == '.') 
+            const char c = source[position];
+
+            if (is_digit(c))
             {
-                
-                if (has_decimal || (position + 1 < source.length() && source[position + 1] == '.')) 
+                ++position;
+                ++column;
+                continue;
+            }
+
+            if (c == '.' && !has_decimal)
+            {
+                // Do not consume the first dot of a range operator.
+                if (position + 1 < source.length() &&
+                    source[position + 1] == '.')
                 {
                     break;
                 }
+
                 has_decimal = true;
+                ++position;
+                ++column;
+                continue;
             }
-            position++;
-            column++;
+
+            break;
         }
+
         return std::string(source.substr(start, position - start));
     }
 
-    std::vector<Token> Lexer::tokenize() 
+    std::vector<Token> Lexer::tokenize()
     {
         std::vector<Token> tokens;
 
-        auto peek = [&](size_t offset = 1) -> char 
+        const auto peek = [&](size_t offset = 1) -> char
             {
-                if (position + offset >= source.length()) return '\0';
+                if (position + offset >= source.length())
+                    return '\0';
+
                 return source[position + offset];
             };
 
-        while (position < source.length()) 
-        {
-            char current = source[position];
-            SourceLocation loc{ column, line };
+        const auto advance = [&](size_t count = 1)
+            {
+                for (size_t i = 0; i < count && position < source.length(); ++i)
+                {
+                    if (source[position] == '\n')
+                    {
+                        ++line;
+                        column = 1;
+                    }
+                    else
+                    {
+                        ++column;
+                    }
 
-            if (current == '\n') 
+                    ++position;
+                }
+            };
+
+        const auto match = [&](std::string_view text) -> bool
+            {
+                return source.substr(position, text.length()) == text;
+            };
+
+        while (position < source.length())
+        {
+            const char current = source[position];
+            const SourceLocation loc{ column, line };
+
+            // Newline
+            if (current == '\n')
             {
                 tokens.emplace_back(loc, TokenKind::Newline, "\n");
-                position++;
-                line++;
-                column = 1;
+                advance();
                 continue;
             }
 
-            if (is_whitespace(current)) 
+            // Whitespace
+            if (is_whitespace(current))
             {
-                size_t start = position;
-                while (position < source.length() && is_whitespace(source[position]) && source[position] != '\n') 
+                const size_t start = position;
+
+                while (position < source.length() &&
+                    is_whitespace(source[position]) &&
+                    source[position] != '\n')
                 {
-                    position++;
-                    column++;
+                    advance();
                 }
-                tokens.emplace_back(loc, TokenKind::WhiteSpace, std::string(source.substr(start, position - start)));
+
+                tokens.emplace_back(
+                    loc,
+                    TokenKind::WhiteSpace,
+                    std::string(source.substr(start, position - start))
+                );
+
                 continue;
             }
 
-            if (is_alpha(current)) 
+            // Single-line and multiline comments
+            if (current == '-' && peek() == '-')
+            {
+                const size_t start = position;
+
+                // Multiline comment: --[[ ... ]]
+                if (match("--[["))
+                {
+                    advance(4);
+
+                    bool closed = false;
+
+                    while (position < source.length())
+                    {
+                        if (match("]]"))
+                        {
+                            advance(2);
+                            closed = true;
+                            break;
+                        }
+
+                        advance();
+                    }
+
+                    const std::string comment(
+                        source.substr(start, position - start)
+                    );
+
+                    tokens.emplace_back(
+                        loc,
+                        closed ? TokenKind::Comment : TokenKind::Invalid,
+                        comment
+                    );
+                }
+                else
+                {
+                    // Single-line comment: -- ...
+                    while (position < source.length() &&
+                        source[position] != '\n')
+                    {
+                        advance();
+                    }
+
+                    tokens.emplace_back(
+                        loc,
+                        TokenKind::Comment,
+                        std::string(source.substr(start, position - start))
+                    );
+                }
+
+                continue;
+            }
+
+            // Identifiers and keywords
+            if (is_alpha(current))
             {
                 std::string word = get_next_word();
-                auto it = keywords.find(word);
-                if (it != keywords.end()) 
-                {
-                    tokens.emplace_back(loc, it->second, word);
-                }
-                else 
-                {
-                    tokens.emplace_back(loc, TokenKind::Identifier, word);
-                }
+
+                const auto it = keywords.find(word);
+
+                tokens.emplace_back(
+                    loc,
+                    it != keywords.end()
+                    ? it->second
+                    : TokenKind::Identifier,
+                    word
+                );
+
                 continue;
             }
 
-            if (is_digit(current)) 
+            // Numbers
+            if (is_digit(current))
             {
-                std::string num = get_next_number();
-                TokenKind kind = (num.find('.') != std::string::npos) ? TokenKind::Float : TokenKind::Int;
-                tokens.emplace_back(loc, kind, num);
+                std::string number = get_next_number();
+
+                const TokenKind kind =
+                    number.find('.') != std::string::npos
+                    ? TokenKind::Float
+                    : TokenKind::Int;
+
+                tokens.emplace_back(loc, kind, number);
                 continue;
             }
 
-            switch (current) {
-            case '(': tokens.emplace_back(loc, TokenKind::LeftParen, "("); position++; column++; break;
-            case ')': tokens.emplace_back(loc, TokenKind::RightParen, ")"); position++; column++; break;
-            case '[': tokens.emplace_back(loc, TokenKind::LeftBracket, "["); position++; column++; break;
-            case ']': tokens.emplace_back(loc, TokenKind::RightBracket, "]"); position++; column++; break;
-            case '{': tokens.emplace_back(loc, TokenKind::LeftCurlyBrace, "{"); position++; column++; break;
-            case '}': tokens.emplace_back(loc, TokenKind::RightCurlyBrace, "}"); position++; column++; break;
-            case ',': tokens.emplace_back(loc, TokenKind::Comma, ","); position++; column++; break;
-            case ';': tokens.emplace_back(loc, TokenKind::SemiColon, ";"); position++; column++; break;
-            case '&': tokens.emplace_back(loc, TokenKind::Ampersand, "&"); position++; column++; break;
-            case '*': tokens.emplace_back(loc, TokenKind::Mul, "*"); position++; column++; break;
-            case '^': tokens.emplace_back(loc, TokenKind::Expo, "^"); position++; column++; break;
+            // Operators and punctuation
+            switch (current)
+            {
+            case '(':
+                tokens.emplace_back(loc, TokenKind::LeftParen, "(");
+                advance();
+                break;
 
+            case ')':
+                tokens.emplace_back(loc, TokenKind::RightParen, ")");
+                advance();
+                break;
+
+            case '[':
+                tokens.emplace_back(loc, TokenKind::LeftBracket, "[");
+                advance();
+                break;
+
+            case ']':
+                tokens.emplace_back(loc, TokenKind::RightBracket, "]");
+                advance();
+                break;
+
+            case '{':
+                tokens.emplace_back(loc, TokenKind::LeftCurlyBrace, "{");
+                advance();
+                break;
+
+            case '}':
+                tokens.emplace_back(loc, TokenKind::RightCurlyBrace, "}");
+                advance();
+                break;
+
+            case ',':
+                tokens.emplace_back(loc, TokenKind::Comma, ",");
+                advance();
+                break;
+
+            case ';':
+                tokens.emplace_back(loc, TokenKind::SemiColon, ";");
+                advance();
+                break;
+
+            case '&':
+                tokens.emplace_back(loc, TokenKind::Ampersand, "&");
+                advance();
+                break;
+
+            case '*':
+                tokens.emplace_back(loc, TokenKind::Mul, "*");
+                advance();
+                break;
+
+            case '^':
+                tokens.emplace_back(loc, TokenKind::Expo, "^");
+                advance();
+                break;
+
+                // Colon operators
             case ':':
-                if (peek() == ':') 
+                if (match(":"))
                 {
                     tokens.emplace_back(loc, TokenKind::DoubleColon, "::");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else if (match(":>"))
+                {
+                    tokens.emplace_back(loc, TokenKind::TrailingReturn, ":>");
+                    advance(2);
+                }
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Colon, ":");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Generic opener
             case '~':
-                if (peek() == '[') 
+                if (peek() == '[')
                 {
                     tokens.emplace_back(loc, TokenKind::GenericOpen, "~[");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Tilde, "~");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Range
             case '.':
-                if (peek() == '.') 
+                if (peek() == '.')
                 {
                     tokens.emplace_back(loc, TokenKind::Range, "..");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Invalid, ".");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Assignment and equality
             case '=':
-                if (peek() == '=') 
+                if (peek() == '=')
                 {
                     tokens.emplace_back(loc, TokenKind::EqualEqualTo, "==");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Assign, "=");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Less-than
             case '<':
-                if (peek() == '=') 
+                if (peek() == '=')
                 {
                     tokens.emplace_back(loc, TokenKind::LessThanEqualTo, "<=");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::LessThan, "<");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Greater-than
             case '>':
-                if (peek() == '=') 
+                if (peek() == '=')
                 {
                     tokens.emplace_back(loc, TokenKind::GreaterThanEqualTo, ">=");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::GreaterThan, ">");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Addition and increment
             case '+':
-                if (peek() == '+') 
+                if (peek() == '+')
                 {
                     tokens.emplace_back(loc, TokenKind::Increment, "++");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Add, "+");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Subtraction and arrow
             case '-':
-                if (peek() == '>') 
+                if (peek() == '>')
                 {
                     tokens.emplace_back(loc, TokenKind::Arrow, "->");
-                    position += 2; column += 2;
+                    advance(2);
                 }
-                else if (peek() == '-') 
-                {
-                    tokens.emplace_back(loc, TokenKind::DeIncrement, "--");
-                    position += 2; column += 2;
-                }
-                else 
+                else
                 {
                     tokens.emplace_back(loc, TokenKind::Sub, "-");
-                    position++; column++;
+                    advance();
                 }
                 break;
 
+                // Division
             case '/':
-                if (peek() == '/') 
-                { 
-                    size_t start = position;
-                    while (position < source.length() && source[position] != '\n') 
-                    {
-                        position++;
-                        column++;
-                    }
-                    tokens.emplace_back(loc, TokenKind::Comment, std::string(source.substr(start, position - start)));
-                }
-                else 
+                tokens.emplace_back(loc, TokenKind::Div, "/");
+                advance();
+                break;
+
+                // Reduction operators: |+| and |*|
+            case '|':
+                if (match("|+|"))
                 {
-                    tokens.emplace_back(loc, TokenKind::Div, "/");
-                    position++; column++;
+                    tokens.emplace_back(loc, TokenKind::SumReduce, "|+|");
+                    advance(3);
+                }
+                else if (match("|*|"))
+                {
+                    tokens.emplace_back(loc, TokenKind::ProductReduce, "|*|");
+                    advance(3);
+                }
+                else
+                {
+                    tokens.emplace_back(loc, TokenKind::Invalid, "|");
+                    advance();
                 }
                 break;
 
             default:
-                tokens.emplace_back(loc, TokenKind::Invalid, std::string(1, current));
-                position++;
-                column++;
+                tokens.emplace_back(
+                    loc,
+                    TokenKind::Invalid,
+                    std::string(1, current)
+                );
+
+                advance();
                 break;
             }
         }
 
-        tokens.emplace_back(SourceLocation{ column, line }, TokenKind::EoF, "");
+        tokens.emplace_back(
+            SourceLocation{ column, line },
+            TokenKind::EoF,
+            ""
+        );
+
         return tokens;
     }
-
-} 
+}

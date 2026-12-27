@@ -4,6 +4,9 @@
     <ClCompile Include="C:\Users\Onwue\source\repos\yugen\yugen\src\driver\prelude.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\Onwue\source\repos\yugen\yugen\src\lexer\lexer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="C:\Users\Onwue\source\repos\yugen\yugen\CMakeLists.txt" />

@@ -1,6 +1,7 @@
 
 
 proc moving_average(values:&Buffer~[f32],window:usize):>Buffer~[f32]
+where values implements Numeric
 requires window > 0
 requires window <= values->length()
 {
