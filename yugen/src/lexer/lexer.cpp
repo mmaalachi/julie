@@ -75,7 +75,7 @@ namespace Analyzer
 
             if (c == '.' && !has_decimal)
             {
-                // Do not consume the first dot of a range operator.
+             
                 if (position + 1 < source.length() &&
                     source[position + 1] == '.')
                 {
@@ -134,7 +134,7 @@ namespace Analyzer
             const char current = source[position];
             const SourceLocation loc{ column, line };
 
-            // Newline
+   
             if (current == '\n')
             {
                 tokens.emplace_back(loc, TokenKind::Newline, "\n");
@@ -142,7 +142,6 @@ namespace Analyzer
                 continue;
             }
 
-            // Whitespace
             if (is_whitespace(current))
             {
                 const size_t start = position;
@@ -163,7 +162,6 @@ namespace Analyzer
                 continue;
             }
 
-            // Single-line and multiline comments
             if (current == '-' && peek() == '-')
             {
                 const size_t start = position;
@@ -216,7 +214,6 @@ namespace Analyzer
                 continue;
             }
 
-            // Identifiers and keywords
             if (is_alpha(current))
             {
                 std::string word = get_next_word();
@@ -234,7 +231,6 @@ namespace Analyzer
                 continue;
             }
 
-            // Numbers
             if (is_digit(current))
             {
                 std::string number = get_next_number();
@@ -248,7 +244,6 @@ namespace Analyzer
                 continue;
             }
 
-            // Operators and punctuation
             switch (current)
             {
             case '(':
@@ -306,7 +301,7 @@ namespace Analyzer
                 advance();
                 break;
 
-                // Colon operators
+         
             case ':':
                 if (match(":"))
                 {
@@ -325,7 +320,7 @@ namespace Analyzer
                 }
                 break;
 
-                // Generic opener
+            
             case '~':
                 if (peek() == '[')
                 {
@@ -339,7 +334,7 @@ namespace Analyzer
                 }
                 break;
 
-                // Range
+             
             case '.':
                 if (peek() == '.')
                 {
@@ -353,7 +348,6 @@ namespace Analyzer
                 }
                 break;
 
-                // Assignment and equality
             case '=':
                 if (peek() == '=')
                 {
@@ -367,7 +361,6 @@ namespace Analyzer
                 }
                 break;
 
-                // Less-than
             case '<':
                 if (peek() == '=')
                 {
@@ -381,7 +374,7 @@ namespace Analyzer
                 }
                 break;
 
-                // Greater-than
+
             case '>':
                 if (peek() == '=')
                 {
@@ -395,7 +388,7 @@ namespace Analyzer
                 }
                 break;
 
-                // Addition and increment
+  
             case '+':
                 if (peek() == '+')
                 {
@@ -409,7 +402,6 @@ namespace Analyzer
                 }
                 break;
 
-                // Subtraction and arrow
             case '-':
                 if (peek() == '>')
                 {
@@ -423,7 +415,7 @@ namespace Analyzer
                 }
                 break;
 
-                // Division
+        
             case '/':
                 tokens.emplace_back(loc, TokenKind::Div, "/");
                 advance();
