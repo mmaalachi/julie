@@ -1,0 +1,4 @@
+C:/Users/Onwue/source/repos/yugen/yugen/build/CMakeFiles/yugen_core.dir
+C:/Users/Onwue/source/repos/yugen/yugen/build/CMakeFiles/yugen.dir
+C:/Users/Onwue/source/repos/yugen/yugen/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/Onwue/source/repos/yugen/yugen/build/CMakeFiles/ZERO_CHECK.dir
