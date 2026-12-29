@@ -11,15 +11,15 @@ int main(int argc, char* argv[])
     if (argc != 2)
     {
         std::println(std::cerr,
-            "must have an input file e.g. <source.yn> with no extra flags rn");
+            "must have an input file e.g. <source.ie> with no extra flags rn");
         return 1;
     }
 
     std::filesystem::path file_name = argv[1];
 
-    if (file_name.extension() != ".yn")
+    if (file_name.extension() != ".ie")
     {
-        std::println(std::cerr, "file must end in '.yn' format");
+        std::println(std::cerr, "file must end in '.ie' format");
         return 1;
     }
 

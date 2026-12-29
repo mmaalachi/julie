@@ -3,7 +3,7 @@
 #
 cmake_minimum_required(VERSION 3.25)
 
-project(yugen LANGUAGES CXX)
+project(julie LANGUAGES CXX)
 
-add_subdirectory("yugen")
+add_subdirectory("julie")
 
