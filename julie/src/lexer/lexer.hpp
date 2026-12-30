@@ -23,11 +23,25 @@ namespace Analyzer
         In,
         Requires,
         Form,
+        Mod,
+        Deduce,
+        Domain,
+        Variant,
+
+        //Control flow
+        Until, //n*
+        Do,
+        When,
+        Otherwise,
+
 
         // Identifiers and literals
         Identifier,
         Int,
         Float,
+        String, //n
+        True,
+        False,//n
 
         // Delimiters and punctuation
         LeftParen,
@@ -40,6 +54,7 @@ namespace Analyzer
         Comma,
         SemiColon,
         Colon,
+        Mutation,
         DoubleColon,
         Tilde,
         Ampersand,
@@ -47,6 +62,7 @@ namespace Analyzer
         TrailingReturn,
         GenericOpen,
         Range,
+        Dot,
 
         // Operators
         Assign,
@@ -55,6 +71,11 @@ namespace Analyzer
         LessThanEqualTo,
         GreaterThanEqualTo,
         EqualEqualTo,
+        NotEqualTo,
+        Not,
+        Modulo,
+        Or,
+        And,
 
         Operator,
         Add,
@@ -62,10 +83,13 @@ namespace Analyzer
         Mul,
         Div,
         Expo,
-        Increment,
-        DeIncrement,
+        AddAssign,  // +=
+        SubAssign,  // -=
+        MulAssign,  // *=
+        DivAssign,  // /=
         SumReduce,
         ProductReduce,
+
 
         // Control tokens
         WhiteSpace,
@@ -91,11 +115,24 @@ namespace Analyzer
         "In",
         "Requires",
         "Form",
+        "Mod",
+        "Deduce",
+        "Domain",
+        "Variant",
+
+        //Control flow
+        "Until",
+        "Do",
+        "When",
+        "Otherwise",
 
         // Identifiers and literals
         "Identifier",
         "Int",
         "Float",
+        "String",
+        "True",
+        "False",
 
         // Delimiters and punctuation
         "LeftParen",
@@ -108,6 +145,7 @@ namespace Analyzer
         "Comma",
         "SemiColon",
         "Colon",
+        "Mutation",
         "DoubleColon",
         "Tilde",
         "Ampersand",
@@ -115,6 +153,7 @@ namespace Analyzer
         "TrailingReturn",
         "GenericOpen",
         "Range",
+        "Dot",
 
         // Operators
         "Assign",
@@ -123,6 +162,11 @@ namespace Analyzer
         "LessThanEqualTo",
         "GreaterThanEqualTo",
         "EqualEqualTo",
+        "NotEqualTo",
+        "Not",
+        "Modulo",
+        "Or",
+        "And",
 
         "Operator",
         "Add",
@@ -130,8 +174,10 @@ namespace Analyzer
         "Mul",
         "Div",
         "Expo",
-        "Increment",
-        "DeIncrement",
+        "AddAssign",
+        "SubAssign",
+        "MulAssign",
+        "DivAssign",
         "SumReduce",
         "ProductReduce",
 

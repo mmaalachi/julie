@@ -20,6 +20,16 @@ namespace Analyzer
             { "in",       TokenKind::In },
             { "requires", TokenKind::Requires },
             { "form", TokenKind::Form },
+            { "mod", TokenKind::Mod },
+            { "deduce", TokenKind::Deduce },
+            { "domain", TokenKind::Domain },
+            { "variant", TokenKind::Variant },
+            { "until", TokenKind::Until },
+            { "do", TokenKind::Do },
+            { "when", TokenKind::When },
+            { "otherwise", TokenKind::Otherwise },
+            { "true", TokenKind::True },
+            { "false", TokenKind::False },
         };
     }
 
@@ -165,11 +175,12 @@ namespace Analyzer
             if (current == '-' && peek() == '-')
             {
                 const size_t start = position;
+                advance(2);
 
-                // Multiline comment: --[[ ... ]]
-                if (match("--[["))
+                // Multiline comment: [[ ... ]]
+                if (match("[["))
                 {
-                    advance(4);
+                    advance(2);
 
                     bool closed = false;
 
@@ -185,14 +196,10 @@ namespace Analyzer
                         advance();
                     }
 
-                    const std::string comment(
-                        source.substr(start, position - start)
-                    );
-
                     tokens.emplace_back(
                         loc,
                         closed ? TokenKind::Comment : TokenKind::Invalid,
-                        comment
+                        std::string(source.substr(start, position - start))
                     );
                 }
                 else
@@ -244,8 +251,44 @@ namespace Analyzer
                 continue;
             }
 
+            if (current == '"')
+            {
+                const size_t start = position;
+                advance(); 
+
+                bool closed = false;
+
+                while (position < source.length())
+                {
+                    if (source[position] == '\\')
+                    {
+                     
+                        advance(2);
+                        continue;
+                    }
+
+                    if (source[position] == '"')
+                    {
+                        advance(); 
+                        closed = true;
+                        break;
+                    }
+
+                    advance();
+                }
+
+                tokens.emplace_back(
+                    loc,
+                    closed ? TokenKind::String : TokenKind::Invalid,
+                    std::string(source.substr(start, position - start))
+                );
+
+                continue;
+            }
+
             switch (current)
             {
+
             case '(':
                 tokens.emplace_back(loc, TokenKind::LeftParen, "(");
                 advance();
@@ -286,24 +329,46 @@ namespace Analyzer
                 advance();
                 break;
 
-            case '&':
-                tokens.emplace_back(loc, TokenKind::Ampersand, "&");
-                advance();
-                break;
-
-            case '*':
-                tokens.emplace_back(loc, TokenKind::Mul, "*");
-                advance();
-                break;
-
             case '^':
                 tokens.emplace_back(loc, TokenKind::Expo, "^");
                 advance();
                 break;
 
+            case '&':
+                if (peek() == '&')
+                {
+                    tokens.emplace_back(loc, TokenKind::And, "&&");
+                    advance(2);
+                }
+                else
+                {
+                    tokens.emplace_back(loc, TokenKind::Ampersand, "&");
+                    advance();
+                }
+                break;
+
+            case '!':
+                if (peek() == '=')
+                {
+                    tokens.emplace_back(loc, TokenKind::NotEqualTo, "!=");
+                    advance(2);
+                }
+                else
+                {
+                    tokens.emplace_back(loc, TokenKind::Not, "!");
+                    advance();
+                }
+                break;
+
+            case '%':
+                tokens.emplace_back(loc, TokenKind::Modulo, "%");
+                advance();
+                break;
+
+
          
             case ':':
-                if (match(":"))
+                if (match("::"))
                 {
                     tokens.emplace_back(loc, TokenKind::DoubleColon, "::");
                     advance(2);
@@ -311,6 +376,11 @@ namespace Analyzer
                 else if (match(":>"))
                 {
                     tokens.emplace_back(loc, TokenKind::TrailingReturn, ":>");
+                    advance(2);
+                }
+                else if (match(":="))
+                {
+                    tokens.emplace_back(loc, TokenKind::Mutation, ":=");
                     advance(2);
                 }
                 else
@@ -343,7 +413,7 @@ namespace Analyzer
                 }
                 else
                 {
-                    tokens.emplace_back(loc, TokenKind::Invalid, ".");
+                    tokens.emplace_back(loc, TokenKind::Dot, ".");
                     advance();
                 }
                 break;
@@ -390,9 +460,9 @@ namespace Analyzer
 
   
             case '+':
-                if (peek() == '+')
+                if (peek() == '=')
                 {
-                    tokens.emplace_back(loc, TokenKind::Increment, "++");
+                    tokens.emplace_back(loc, TokenKind::AddAssign, "+=");
                     advance(2);
                 }
                 else
@@ -408,6 +478,11 @@ namespace Analyzer
                     tokens.emplace_back(loc, TokenKind::Arrow, "->");
                     advance(2);
                 }
+                else if (peek() == '=')
+                {
+                    tokens.emplace_back(loc, TokenKind::SubAssign, "-=");
+                    advance(2);
+                }
                 else
                 {
                     tokens.emplace_back(loc, TokenKind::Sub, "-");
@@ -415,12 +490,32 @@ namespace Analyzer
                 }
                 break;
 
-        
-            case '/':
-                tokens.emplace_back(loc, TokenKind::Div, "/");
-                advance();
+            case '*':
+                if (peek() == '=')
+                {
+                    tokens.emplace_back(loc, TokenKind::MulAssign, "*=");
+                    advance(2);
+                }
+                else
+                {
+                    tokens.emplace_back(loc, TokenKind::Mul, "*");
+                    advance();
+                }
                 break;
 
+        
+            case '/':
+                if (peek() == '=')
+                {
+                    tokens.emplace_back(loc, TokenKind::DivAssign, "/=");
+                    advance(2);
+                }
+                else
+                {
+                    tokens.emplace_back(loc, TokenKind::Div, "/");
+                    advance();
+                }
+                break;
                 // Reduction operators: |+| and |*|
             case '|':
                 if (match("|+|"))
@@ -432,6 +527,11 @@ namespace Analyzer
                 {
                     tokens.emplace_back(loc, TokenKind::ProductReduce, "|*|");
                     advance(3);
+                }
+                else if (peek() == '|')
+                {
+                    tokens.emplace_back(loc, TokenKind::Or, "||");
+                    advance(2);
                 }
                 else
                 {

@@ -1,0 +1,51 @@
+evoke std::*
+
+form Pair~[A,B] --struct-like
+{
+    first:A;
+    second:B;
+
+}
+
+enum Option~[T]
+{
+    Some(T),
+    None
+}
+
+
+-- this is a single line comment
+--[[ multiline comment ]]
+
+proc swap~[A,B](p:Pair~[A,B]):>Pair~[B,A] =
+    Pair
+    {
+        .first= p.second,
+        .second= p.first
+    };
+
+proc moving_average~[T](values:&Buffer~[T],window:usize):>Buffer~[T]
+where T::{Numeric, Ordering}
+requires window > 0
+requires window <= values.length()
+{
+    yield [
+        |+|[values[j] for j in i..i+window]/window
+        for i in 0..values.length()-window+1
+    ];
+}
+
+invoke
+{
+
+    derive dynamic_array = Buffer~[i32][1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; --mutable by default
+    axiom SIZE = 100; --immutable
+    derive can_change = 10;
+    can_change := 2; --mutation operator
+
+    for ele in dynamic_array
+    {
+        when ele != 
+    }
+
+}
