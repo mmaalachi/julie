@@ -1,51 +1,119 @@
-evoke std::*
+needs std::*
 
-form Pair~[A,B] --struct-like
+mod math_core
 {
-    first:A;
-    second:B;
+    -- single line comment check
+    --[[
+        multiline comments
+        testing symbols inside comments like [[ nested ]], "quotes", |+|, and 123.45
+    ]]
 
-}
+    axiom SIZE: usize = 100;
+    axiom PI: f64 = 3.1415926535;
+    axiom GREETING: str = "Hello, \"Scientific\" World!\n";
 
-enum Option~[T]
-{
-    Some(T),
-    None
-}
-
-
--- this is a single line comment
---[[ multiline comment ]]
-
-proc swap~[A,B](p:Pair~[A,B]):>Pair~[B,A] =
-    Pair
+    form Pair~[A, B]
     {
-        .first= p.second,
-        .second= p.first
-    };
+        first: A;
+        second: B;
 
-proc moving_average~[T](values:&Buffer~[T],window:usize):>Buffer~[T]
-where T::{Numeric, Ordering}
-requires window > 0
-requires window <= values.length()
-{
-    yield [
-        |+|[values[j] for j in i..i+window]/window
-        for i in 0..values.length()-window+1
-    ];
+        proc new(a: A, b: B):> domain =
+            domain { .first = a, .second = b };
+    }
+
+    variant Option~[T]
+    {
+        Some(T),
+        None
+    }
+
+    proc swap~[A, B](p: Pair~[A, B]):> Pair~[B, A] =
+        Pair
+        {
+            .first = p.second,
+            .second = p.first
+        };
+
+    proc moving_average~[T](values: &Buffer~[T], window: usize):> Buffer~[T]
+    where T::{Numeric, Ordering}
+    requires window > 0 && window <= values.length()
+    {
+        yield [
+
+            |+|[values[j] for j in i..i + window] / window
+            for i in 0..values.length() - window + 1
+        ];
+    }
+
+    proc test_all_operators(limit: i32):> Option~[i32]
+    requires limit >= 0 && !(limit == 0)
+    {
+        derive acc := 10;
+        acc += 5;
+        acc -= 2;
+        acc *= 3;
+        acc /= 2;
+
+        derive power = 2 ^ 8;
+        derive rem = power % 7;
+        derive flag: bool = true;
+
+        when rem != 0 && flag || false
+        {
+            flag := false;
+        }
+        otherwise when rem <= 1 || rem > 5
+        {
+            acc := 0;
+        }
+        otherwise
+        {
+            acc := 1;
+        }
+
+        derive counter := 0;
+        until counter >= limit
+        {
+            counter += 1;
+        }
+
+        do
+        {
+            counter -= 1;
+        }
+        until counter <= 0;
+
+        derive prod = |*|[1, 2, 3, 4];
+
+        when prod > 0
+        {
+            yield Option~[i32]::Some(acc + rem);
+        }
+        otherwise
+        {
+            yield Option~[i32]::None;
+        }
+    }
 }
 
 invoke
 {
-
-    derive dynamic_array = Buffer~[i32][1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; --mutable by default
-    axiom SIZE = 100; --immutable
-    derive can_change = 10;
-    can_change := 2; --mutation operator
+    derive dynamic_array = Buffer~[i32][1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    derive swapped = math_core::swap(math_core::Pair::new(1, 2.5));
 
     for ele in dynamic_array
     {
-        when ele != 
+        when ele != 5 && ele % 2 == 0
+        {
+            print(ele);
+        }
     }
 
+    derive outcome = math_core::test_all_operators(10);
+
+    deduce outcome
+    {
+        Option~[i32]::Some(val) -> print("Result ready"),
+        Option~[i32]::None -> print("No result"),
+    };
 }

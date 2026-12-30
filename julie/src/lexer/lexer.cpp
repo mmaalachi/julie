@@ -14,7 +14,7 @@ namespace Analyzer
             { "proc",     TokenKind::Proc },
             { "yield",    TokenKind::Yield },
             { "where",    TokenKind::Where },
-            { "evoke",    TokenKind::Evoke },
+            { "needs",    TokenKind::Needs },
             { "derive",   TokenKind::Derive },
             { "for",      TokenKind::For },
             { "in",       TokenKind::In },
@@ -30,6 +30,7 @@ namespace Analyzer
             { "otherwise", TokenKind::Otherwise },
             { "true", TokenKind::True },
             { "false", TokenKind::False },
+            { "axiom", TokenKind::Axiom },
         };
     }
 
@@ -181,24 +182,29 @@ namespace Analyzer
                 if (match("[["))
                 {
                     advance(2);
+                    int depth = 1;
 
-                    bool closed = false;
-
-                    while (position < source.length())
+                    while (position < source.length() && depth > 0)
                     {
-                        if (match("]]"))
+                        if (match("[["))
                         {
                             advance(2);
-                            closed = true;
-                            break;
+                            ++depth;
                         }
-
-                        advance();
+                        else if (match("]]"))
+                        {
+                            advance(2);
+                            --depth;
+                        }
+                        else
+                        {
+                            advance();
+                        }
                     }
 
                     tokens.emplace_back(
                         loc,
-                        closed ? TokenKind::Comment : TokenKind::Invalid,
+                        depth == 0 ? TokenKind::Comment : TokenKind::Invalid,
                         std::string(source.substr(start, position - start))
                     );
                 }

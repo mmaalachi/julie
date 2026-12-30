@@ -17,7 +17,7 @@ namespace Analyzer
         Proc,
         Yield,
         Where,
-        Evoke,
+        Needs,
         Derive,
         For,
         In,
@@ -27,6 +27,7 @@ namespace Analyzer
         Deduce,
         Domain,
         Variant,
+        Axiom,
 
         //Control flow
         Until, //n*
@@ -109,7 +110,7 @@ namespace Analyzer
         "Proc",
         "Yield",
         "Where",
-        "Evoke",
+        "Needs",
         "Derive",
         "For",
         "In",
@@ -119,6 +120,7 @@ namespace Analyzer
         "Deduce",
         "Domain",
         "Variant",
+        "Axiom",
 
         //Control flow
         "Until",
